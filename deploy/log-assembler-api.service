@@ -1,0 +1,14 @@
+[Unit]
+Description=Log Assembler API
+After=network.target
+
+[Service]
+Type=simple
+User=rulevskiy
+WorkingDirectory=/home/rulevskiy/log-assembler
+ExecStart=/usr/bin/node /home/rulevskiy/log-assembler/src/server.js
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
