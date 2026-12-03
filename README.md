@@ -1,9 +1,9 @@
 # Log Assembler
 ## Система сборки многострочных сообщений журнала
 
-**Курсовой проект по дисциплине:** «Операционные среды больших систем»  
-**Тема:** №45 — «Сборка многострочных сообщений журнала»  
-**Автор:** Рулевский Данил Дмитриевич  
+**Курсовой проект по дисциплине:** «Операционные среды больших систем»
+**Тема:** №45 — «Сборка многострочных сообщений журнала»
+**Автор:** Рулевский Данил Дмитриевич
 **Группа:** 2420022
 
 ---
@@ -86,43 +86,131 @@ log-assembler/
 
 ## 6. Установка и запуск
 
-### Требования
+Инструкция предназначена для развёртывания проекта на чистой Ubuntu Server 24.04 LTS.
 
-- Ubuntu Server 24.04 LTS или совместимая Linux-система.
-- Node.js.
-- npm.
-- SQLite.
-- Nginx.
+### 6.1. Подготовка операционной системы
 
-### Установка зависимостей
+**Место выполнения: сервер Ubuntu.**
+
+Обновить список пакетов и установить необходимые инструменты:
+
+```bash
+sudo apt update
+sudo apt install -y curl ca-certificates git nginx build-essential python3
+```
+
+### 6.2. Установка Node.js
+
+Для работы приложения требуется Node.js 24 и npm.
+
+```bash
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
+```
+
+Проверить установку:
+
+```bash
+node --version
+npm --version
+```
+
+### 6.3. Создание пользователя и получение проекта
+
+Создать отдельного системного пользователя приложения:
+
+```bash
+sudo useradd --create-home --shell /bin/bash rulevskiy
+```
+
+Перейти в его учётную запись:
+
+```bash
+sudo -iu rulevskiy
+```
+
+Клонировать репозиторий:
+
+```bash
+git clone https://github.com/N1sh0n/log-assembler.git
+cd ~/log-assembler
+```
+
+Репозиторий может быть приватным. В таком случае предварительно необходимо предоставить пользователю доступ к нему. Для HTTPS-аутентификации GitHub используется Personal Access Token вместо пароля.
+
+### 6.4. Установка зависимостей
+
+**Место выполнения: Ubuntu Server, пользователь rulevskiy.**
 
 В каталоге проекта выполнить:
 
 ```bash
-npm install
+npm ci
 ```
 
-### Запуск служб
-
-API:
+Создать каталоги для базы данных, загруженных файлов и результатов:
 
 ```bash
-sudo systemctl start log-assembler-api
+mkdir -p data uploads results
 ```
 
-Worker:
+Выйти из учётной записи пользователя приложения:
 
 ```bash
-sudo systemctl start log-assembler-worker
+exit
 ```
 
-Nginx:
+### 6.5. Установка конфигураций systemd
+
+**Место выполнения: сервер Ubuntu.**
+
+Скопировать подготовленные конфигурации служб:
 
 ```bash
-sudo systemctl start nginx
+sudo cp /home/rulevskiy/log-assembler/deploy/log-assembler-api.service /etc/systemd/system/
+sudo cp /home/rulevskiy/log-assembler/deploy/log-assembler-worker.service /etc/systemd/system/
 ```
 
-### Проверка состояния служб
+Обновить конфигурацию systemd:
+
+```bash
+sudo systemctl daemon-reload
+```
+
+### 6.6. Настройка Nginx
+
+Скопировать конфигурацию веб-сервера:
+
+```bash
+sudo cp /home/rulevskiy/log-assembler/deploy/nginx-log-assembler.conf /etc/nginx/sites-available/log-assembler
+```
+
+Включить сайт и отключить стандартную конфигурацию:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/log-assembler /etc/nginx/sites-enabled/log-assembler
+sudo rm -f /etc/nginx/sites-enabled/default
+```
+
+Проверить конфигурацию:
+
+```bash
+sudo nginx -t
+```
+
+### 6.7. Запуск служб
+
+Включить автоматический запуск и запустить службы:
+
+```bash
+sudo systemctl enable --now log-assembler-api
+sudo systemctl enable --now log-assembler-worker
+sudo systemctl enable --now nginx
+```
+
+### 6.8. Проверка работоспособности
+
+Проверить состояние служб:
 
 ```bash
 sudo systemctl status log-assembler-api
@@ -130,15 +218,21 @@ sudo systemctl status log-assembler-worker
 sudo systemctl status nginx
 ```
 
-### Автоматический запуск
-
-Для включения автоматического запуска служб:
+Проверить API:
 
 ```bash
-sudo systemctl enable log-assembler-api
-sudo systemctl enable log-assembler-worker
-sudo systemctl enable nginx
+curl http://localhost:3000/api/health
 ```
+
+При успешном запуске API возвращает JSON со статусом `ok`, версией приложения и номером темы.
+
+Веб-интерфейс доступен по HTTP-адресу сервера:
+
+```text
+http://IP-АДРЕС-СЕРВЕРА/
+```
+
+Примечание: приведённая конфигурация рассчитана на пользователя `rulevskiy` и каталог `/home/rulevskiy/log-assembler`. При использовании другого имени пользователя необходимо изменить пути и параметр `User` в конфигурациях systemd и Nginx.
 
 ## 7. HTTP API
 
@@ -234,3 +328,63 @@ Nginx используется для обслуживания веб-интер
 ---
 
 **Log Assembler — система сборки многострочных сообщений журнала.**
+## 13. Эксплуатация и диагностика
+
+### Проверка состояния служб
+
+На сервере Ubuntu выполнить:
+
+- `sudo systemctl status log-assembler-api`
+- `sudo systemctl status log-assembler-worker`
+- `sudo systemctl status nginx`
+
+### Просмотр журналов
+
+Журнал API:
+`sudo journalctl -u log-assembler-api -n 50 --no-pager`
+
+Журнал Worker:
+`sudo journalctl -u log-assembler-worker -n 50 --no-pager`
+
+Журнал ошибок Nginx:
+`sudo tail -n 50 /var/log/nginx/error.log`
+
+### Проверка API
+
+Выполнить внутри Ubuntu Server:
+
+`curl http://localhost:3000/api/health`
+
+При нормальной работе API возвращает статус `ok`, версию приложения и номер темы.
+
+### Проверка Nginx
+
+Проверка конфигурации:
+
+`sudo nginx -t`
+
+Применение изменений конфигурации:
+
+`sudo systemctl reload nginx`
+
+### Перезапуск служб
+
+- `sudo systemctl restart log-assembler-api`
+- `sudo systemctl restart log-assembler-worker`
+- `sudo systemctl restart nginx`
+
+### Проверка автоматического запуска
+
+- `sudo systemctl is-enabled log-assembler-api`
+- `sudo systemctl is-enabled log-assembler-worker`
+- `sudo systemctl is-enabled nginx`
+
+Ожидаемый результат — `enabled` для каждой службы.
+
+### Восстановление после сбоя
+
+При аварийном завершении API или Worker systemd выполняет автоматический перезапуск служб.
+
+При перезапуске Worker задания, находившиеся в состоянии `running`, переводятся в `failed` с указанием причины прерывания. Задания в состоянии `queued` сохраняются и могут быть обработаны после запуска Worker.
+
+Состояния заданий хранятся в SQLite, результаты обработки — в файловой системе сервера.
