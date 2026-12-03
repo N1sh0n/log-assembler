@@ -1,6 +1,7 @@
 
 const fs = require('fs/promises');
 const path = require('path');
+const { TextDecoder } = require('util');
 
 const { parseLog } = require('./parser');
 const { saveResults } = require('./output');
@@ -31,7 +32,16 @@ if (testDelay > 0) {
 
   for (const name of files) {
     const filePath = path.join(job.input_path, name);
-    contents.push(await fs.readFile(filePath, 'utf8'));
+    const buffer = await fs.readFile(filePath);
+let content;
+
+try {
+  content = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+} catch (error) {
+  throw new Error(`Файл "${name}" содержит некорректный UTF-8`);
+}
+
+contents.push(content);
   }
 
   let input = '';

@@ -10,9 +10,17 @@ function isHeader(line) {
 
   const timestamp = match[1];
 
-  if (Number.isNaN(Date.parse(timestamp))) {
-    return null;
-  }
+  const date = new Date(timestamp);
+const [year, month, day] = timestamp.split('T')[0].split('-').map(Number);
+
+if (
+  Number.isNaN(date.getTime()) ||
+  date.getUTCFullYear() !== year ||
+  date.getUTCMonth() + 1 !== month ||
+  date.getUTCDate() !== day
+) {
+  return null;
+}
 
   return {
     timestamp,

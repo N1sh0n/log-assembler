@@ -286,7 +286,8 @@
         throw new Error('Не удалось получить задания');
       }
 
-      const jobs = await response.json();
+      const data = await response.json();
+const jobs = data.jobs || [];
 
       if (!jobs.length) {
         jobsContainer.textContent = 'Пока заданий нет';
@@ -323,12 +324,12 @@ name.textContent = originalName || 'Файл журнала';
 
         
 const status = document.createElement('span');
-status.className = 'status ' + job.status;
-status.textContent = job.status;
+status.className = 'status ' + job.state;
+status.textContent = job.state;
 
 item.append(info, status);
 
-if (job.status === 'succeeded') {
+if (job.state === 'succeeded') {
   const downloads = document.createElement('div');
   downloads.className = 'downloads';
 
@@ -385,8 +386,19 @@ if (job.status === 'succeeded') {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || 'Ошибка загрузки');
-      }
+  const errorCode = result.error?.code;
+  const errorMessage = result.error?.message || 'Ошибка загрузки';
+
+  if (errorCode === 'file_size_limit') {
+    throw new Error('Файл превышает допустимый размер 10 MiB');
+  }
+
+  if (errorCode === 'total_size_limit') {
+    throw new Error('Общий размер файлов превышает 50 MiB');
+  }
+
+  throw new Error(errorMessage);
+}
 
       message.textContent = 'Задание успешно создано! ID: ' + result.id;
       fileInput.value = '';

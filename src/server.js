@@ -149,6 +149,14 @@ app.post('/api/jobs', upload.array('files', 10), async (req, res, next) => {
           )
         });
       }
+      if (Object.keys(params).length > 0) {
+  return res.status(400).json({
+    error: formatError(
+      'invalid_params',
+      'Переданы неизвестные параметры задания'
+    )
+  });
+}
     }
 
     if (!req.files || req.files.length === 0) {
