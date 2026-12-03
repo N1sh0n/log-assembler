@@ -1,0 +1,409 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log Assembler — Обработка журналов</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #101827;
+      color: #e5e7eb;
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 22px 8%;
+      border-bottom: 1px solid #293548;
+      background: #151f30;
+    }
+
+    .logo {
+      font-size: 23px;
+      font-weight: bold;
+      color: #60a5fa;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 50px auto;
+      padding: 0 20px;
+    }
+
+    .intro {
+      margin-bottom: 30px;
+    }
+
+    .intro h1 {
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+
+    .intro p {
+      color: #9ca3af;
+      line-height: 1.6;
+    }
+
+    .panel {
+      background: #1b2739;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 25px;
+      margin-bottom: 25px;
+    }
+
+    .panel h2 {
+      font-size: 20px;
+      margin-bottom: 18px;
+    }
+
+    .dropzone {
+    display: block;
+    width: 100%;
+    border: 2px dashed #475569;
+    border-radius: 10px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+    .dropzone:hover {
+      border-color: #60a5fa;
+      background: #202f45;
+    }
+
+    .dropzone p {
+      color: #9ca3af;
+      margin-top: 10px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 12px 20px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .upload-btn {
+      background: #2563eb;
+      color: white;
+      margin-top: 18px;
+    }
+
+    .upload-btn:hover {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    #fileList {
+      margin-top: 15px;
+      color: #93c5fd;
+      font-size: 14px;
+    }
+
+    .message {
+      margin-top: 15px;
+      color: #93c5fd;
+      line-height: 1.5;
+    }
+
+    .job {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      padding: 16px 0;
+      border-bottom: 1px solid #334155;
+    }
+
+    .job:last-child {
+      border-bottom: none;
+    }
+
+    .job-id {
+      font-size: 13px;
+      color: #9ca3af;
+      margin-top: 5px;
+      overflow-wrap: anywhere;
+    }
+
+    .status {
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      background: #334155;
+      white-space: nowrap;
+    }
+
+    .succeeded {
+      background: #14532d;
+      color: #86efac;
+    }
+
+    .failed {
+      background: #7f1d1d;
+      color: #fecaca;
+    }
+
+    .running {
+      background: #713f12;
+      color: #fde68a;
+    }
+
+    footer {
+      text-align: center;
+      color: #64748b;
+      padding: 25px;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      .intro h1 {
+        font-size: 25px;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+    }
+  .downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.downloads a {
+    display: inline-block;
+    padding: 9px 14px;
+    border-radius: 8px;
+    background: #285eea;
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    transition: background 0.2s;
+}
+
+.downloads a:hover {
+    background: #1748c7;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">Log Assembler</div>
+</header>
+
+<main class="container">
+
+  <section class="intro">
+    <h1>Обработка журналов событий</h1>
+    <p>
+      Загрузите текстовый журнал, чтобы собрать многострочные
+      сообщения, определить уровни событий и получить отчёт.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Загрузка файлов</h2>
+
+    <label class="dropzone" for="fileInput">
+      <div style="font-size: 38px;">📄</div>
+      <strong>Выберите файлы журналов</strong>
+      <p>Поддерживаются текстовые файлы до 10 MiB каждый</p>
+    </label>
+
+    <input
+      type="file"
+      id="fileInput"
+      multiple
+      accept=".log,.txt"
+    >
+
+    <div id="fileList">Файлы не выбраны</div>
+
+    <button class="upload-btn" id="uploadBtn">
+      Загрузить и обработать
+    </button>
+
+    <div class="message" id="message"></div>
+  </section>
+
+  <section class="panel">
+    <h2>История заданий</h2>
+    <div id="jobs">
+      Загрузка списка заданий...
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Log Assembler · Система сборки многострочных сообщений журнала
+</footer>
+
+<script>
+  const fileInput = document.getElementById('fileInput');
+  const fileList = document.getElementById('fileList');
+  const uploadBtn = document.getElementById('uploadBtn');
+  const message = document.getElementById('message');
+  const jobsContainer = document.getElementById('jobs');
+
+  fileInput.addEventListener('change', () => {
+    const files = Array.from(fileInput.files);
+
+    fileList.textContent = files.length
+      ? files.map(file => file.name).join(', ')
+      : 'Файлы не выбраны';
+  });
+
+  async function loadJobs() {
+    try {
+      const response = await fetch('/api/jobs');
+
+      if (!response.ok) {
+        throw new Error('Не удалось получить задания');
+      }
+
+      const jobs = await response.json();
+
+      if (!jobs.length) {
+        jobsContainer.textContent = 'Пока заданий нет';
+        return;
+      }
+
+      jobsContainer.innerHTML = '';
+
+      jobs.forEach(job => {
+        const item = document.createElement('div');
+        item.className = 'job';
+
+        const info = document.createElement('div');
+        const name = document.createElement('strong');
+        let originalName = job.original_name || '';
+
+try {
+  const parsed = JSON.parse(originalName);
+
+  if (Array.isArray(parsed)) {
+    originalName = parsed.join(', ');
+  }
+} catch (error) {
+  // Если это обычное имя файла, оставляем его без изменений
+}
+
+name.textContent = originalName || 'Файл журнала';
+
+        const id = document.createElement('div');
+        id.className = 'job-id';
+        id.textContent = 'ID: ' + job.id;
+
+        info.append(name, id);
+
+        
+const status = document.createElement('span');
+status.className = 'status ' + job.status;
+status.textContent = job.status;
+
+item.append(info, status);
+
+if (job.status === 'succeeded') {
+  const downloads = document.createElement('div');
+  downloads.className = 'downloads';
+
+  const eventsLink = document.createElement('a');
+  eventsLink.href = `/api/jobs/${job.id}/results/events.jsonl`;
+  eventsLink.textContent = 'Скачать events.jsonl';
+  eventsLink.download = 'events.jsonl';
+
+  const reportLink = document.createElement('a');
+  reportLink.href = `/api/jobs/${job.id}/results/parse-report.json`;
+  reportLink.textContent = 'Скачать parse-report.json';
+  reportLink.download = 'parse-report.json';
+
+  downloads.append(eventsLink, reportLink);
+  item.appendChild(downloads);
+}
+
+        jobsContainer.appendChild(item);
+      });
+
+    } catch (error) {
+      jobsContainer.textContent = error.message;
+    }
+  }
+
+  uploadBtn.addEventListener('click', async () => {
+    const files = Array.from(fileInput.files);
+
+    if (!files.length) {
+      message.textContent = 'Сначала выберите файлы';
+      return;
+    }
+
+    if (files.length > 10) {
+      message.textContent = 'Можно загрузить не более 10 файлов';
+      return;
+    }
+
+    const formData = new FormData();
+
+    files.forEach(file => {
+      formData.append('files', file);
+    });
+
+    uploadBtn.disabled = true;
+    message.textContent = 'Загрузка файлов...';
+
+    try {
+      const response = await fetch('/api/jobs', {
+        method: 'POST',
+        body: formData
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || 'Ошибка загрузки');
+      }
+
+      message.textContent = 'Задание успешно создано! ID: ' + result.id;
+      fileInput.value = '';
+      fileList.textContent = 'Файлы не выбраны';
+
+      await loadJobs();
+
+    } catch (error) {
+      message.textContent = 'Ошибка: ' + error.message;
+    } finally {
+      uploadBtn.disabled = false;
+    }
+  });
+
+  loadJobs();
+  setInterval(loadJobs, 5000);
+</script>
+
+</body>
+</html>

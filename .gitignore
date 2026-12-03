@@ -1,0 +1,14 @@
+node_modules/
+data/
+uploads/
+results/
+*.log
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.backup
+*-backup
+!fixtures/**/*.log
